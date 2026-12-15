@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>التراسل الصوتي — نسخة معدّلة</title>
+  <title>تراسل صوتي مريح — طباعة فورية</title>
   <style>
     :root {
-      --bg: #0b0d12;
-      --card: #161a23;
+      --bg: #0c0e13;
+      --card: #161b24;
       --border: rgba(255, 59, 78, 0.28);
       --accent: #ff2e44;
-      --accent-hover: #e62439;
+      --accent-hover: #e32237;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --success: #10b981;
@@ -56,7 +56,7 @@
     }
 
     .badge.active {
-      background: rgba(16, 185, 129, 0.15);
+      background: rgba(16, 185, 129, 0.16);
       color: var(--success);
     }
 
@@ -112,9 +112,9 @@
     }
 
     .chat-box {
-      height: 240px;
+      height: 250px;
       overflow-y: auto;
-      background: rgba(0, 0, 0, 0.3);
+      background: rgba(0, 0, 0, 0.32);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 12px;
@@ -124,11 +124,11 @@
     }
 
     .msg {
-      max-width: 84%;
+      max-width: 85%;
       padding: 9px 12px;
       border-radius: 10px;
-      font-size: 0.92rem;
-      line-height: 1.45;
+      font-size: 0.95rem;
+      line-height: 1.5;
       word-break: break-word;
     }
 
@@ -163,7 +163,7 @@
 <body>
   <div class="app">
     <div class="header">
-      <h1>📡 التراسل الصوتي</h1>
+      <h1>🔊 تراسل صوتي فوري</h1>
       <span id="rxBadge" class="badge">الاستقبال متوقف</span>
     </div>
 
@@ -173,32 +173,29 @@
     </div>
 
     <div id="sendBox" class="send-box">
-      <input id="msgInput" type="text" placeholder="اكتب بالعربية أو الإنجليزية..." maxlength="50" />
+      <input id="msgInput" type="text" placeholder="اكتب رسالتك..." maxlength="60" />
       <button id="sendNowBtn" class="primary">أرسل</button>
     </div>
 
     <div id="chatBox" class="chat-box"></div>
 
     <div class="status-line">
-      <span id="statusText">اخفض مستوى الصوت قبل التجربة</span>
-      <span id="freqMeter">-- Hz</span>
+      <span id="statusText">صوت مريح (1.1kHz - 2.7kHz) — اخفض مستوى الصوت</span>
+      <span id="toneInfo">--</span>
     </div>
   </div>
 
   <script>
-    const FREQS = {
-      START: 17600,
-      D0: 18050,
-      D1: 18400,
-      D2: 18750,
-      D3: 19100,
-      END: 19450
-    };
+    // نغمات صوتية مريحة في النطاق المتوسط (فرق 100Hz بين كل قيمة والأخرى)
+    const START_FREQ = 950;
+    const END_FREQ = 2850;
+    const NIBBLE_BASE = 1150;
+    const NIBBLE_STEP = 100; // 1150Hz .. 2650Hz للقيم 0..15
 
-    const SYMBOL_SEC = 0.11;
-    const GAP_SEC = 0.025;
-    const STEP_SEC = SYMBOL_SEC + GAP_SEC;
-    const PEAK_GAIN = 0.22; // مستوى صوت أخف لتقليل الإجهاد
+    const TONE_SEC = 0.13;   // مدة واضحة لكل نغمة
+    const GAP_SEC = 0.03;     // فاصل لتفادي التداخل
+    const STEP_SEC = TONE_SEC + GAP_SEC;
+    const GAIN_LEVEL = 0.14;  // مستوى صوت خفيف ومريح للأذن
 
     let audioCtx = null;
     let analyser = null;
@@ -215,7 +212,7 @@
     const chatBox = document.getElementById("chatBox");
     const rxBadge = document.getElementById("rxBadge");
     const statusText = document.getElementById("statusText");
-    const freqMeter = document.getElementById("freqMeter");
+    const toneInfo = document.getElementById("toneInfo");
 
     function ensureAudioCtx() {
       if (!audioCtx) {
@@ -226,18 +223,17 @@
       }
     }
 
-    function addMessage(text, type) {
+    function createMessageBubble(type) {
       const div = document.createElement("div");
       div.className = `msg ${type}`;
-      div.innerHTML = `<small>${type === "sent" ? "مرسل" : "مستقبل"}</small>${escapeHtml(text)}`;
+      const small = document.createElement("small");
+      small.textContent = type === "sent" ? "أنت" : "مستقبل (مباشر)";
+      const bodySpan = document.createElement("span");
+      div.appendChild(small);
+      div.appendChild(bodySpan);
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+      return bodySpan;
     }
 
     toggleTxBtn.addEventListener("click", () => {
@@ -245,45 +241,45 @@
       if (sendBox.classList.contains("open")) msgInput.focus();
     });
 
-    function encodeTextToFreqs(text) {
+    // تحويل النص إلى تسلسل أنصاف بايتات (Nibbles: 0..15)
+    function textToNibbles(text) {
       const bytes = new TextEncoder().encode(text);
-      const map = [FREQS.D0, FREQS.D1, FREQS.D2, FREQS.D3];
-      const payload = new Uint8Array(bytes.length + 1);
-      payload[0] = bytes.length;
-      payload.set(bytes, 1);
-
-      const seq = [FREQS.START, FREQS.START];
-      for (const byte of payload) {
-        seq.push(map[(byte >> 6) & 3]);
-        seq.push(map[(byte >> 4) & 3]);
-        seq.push(map[(byte >> 2) & 3]);
-        seq.push(map[byte & 3]);
+      const nibbles = [];
+      for (const b of bytes) {
+        nibbles.push((b >> 4) & 0x0f);
+        nibbles.push(b & 0x0f);
       }
-      seq.push(FREQS.END, FREQS.END);
-      return seq;
+      return nibbles;
     }
 
+    function nibbleToFreq(n) {
+      return NIBBLE_BASE + n * NIBBLE_STEP;
+    }
+
+    // إرسال الرسالة كنغمات صوتية
     async function transmitMessage(text) {
       const clean = text.trim();
       if (!clean || isTransmitting) return;
       ensureAudioCtx();
       isTransmitting = true;
 
-      const freqs = encodeTextToFreqs(clean);
-      statusText.textContent = "جاري الإرسال...";
+      const nibbles = textToNibbles(clean);
+      const freqs = [START_FREQ, START_FREQ, ...nibbles.map(nibbleToFreq), END_FREQ, END_FREQ];
 
-      const startAt = audioCtx.currentTime + 0.08;
-      freqs.forEach((freq, i) => {
+      statusText.textContent = "جاري البث الصوتي...";
+      const tStart = audioCtx.currentTime + 0.08;
+
+      freqs.forEach((freq, idx) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, startAt + i * STEP_SEC);
+        osc.frequency.setValueAtTime(freq, tStart + idx * STEP_SEC);
 
-        const t0 = startAt + i * STEP_SEC;
-        const t1 = t0 + SYMBOL_SEC;
+        const t0 = tStart + idx * STEP_SEC;
+        const t1 = t0 + TONE_SEC;
         gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.exponentialRampToValueAtTime(PEAK_GAIN, t0 + 0.02);
-        gain.gain.setValueAtTime(PEAK_GAIN, t1 - 0.02);
+        gain.gain.exponentialRampToValueAtTime(GAIN_LEVEL, t0 + 0.02);
+        gain.gain.setValueAtTime(GAIN_LEVEL, t1 - 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, t1);
 
         osc.connect(gain);
@@ -292,10 +288,11 @@
         osc.stop(t1 + 0.005);
       });
 
-      addMessage(clean, "sent");
+      const sentSpan = createMessageBubble("sent");
+      sentSpan.textContent = clean;
       msgInput.value = "";
 
-      const totalMs = (freqs.length * STEP_SEC + 0.2) * 1000;
+      const totalMs = (freqs.length * STEP_SEC + 0.25) * 1000;
       setTimeout(() => {
         isTransmitting = false;
         statusText.textContent = isListening ? "يستمع الآن..." : "تم الإرسال";
@@ -336,9 +333,9 @@
         rxBadge.classList.add("active");
         statusText.textContent = "يستمع الآن...";
 
-        runReceiver();
+        startLiveReceiver();
       } catch {
-        statusText.textContent = "تعذر فتح الميكروفون (تأكد من HTTPS أو الصلاحيات)";
+        statusText.textContent = "تعذر الوصول للميكروفون (تأكد من HTTPS أو الصلاحيات)";
       }
     });
 
@@ -354,127 +351,135 @@
       rxBadge.textContent = "متوقف";
       rxBadge.classList.remove("active");
       statusText.textContent = "تم إيقاف الاستقبال";
-      freqMeter.textContent = "-- Hz";
+      toneInfo.textContent = "--";
     }
 
-    function runReceiver() {
+    // استقبال فوري وطباعة حرف بحرف بمجرد اكتماله
+    function startLiveReceiver() {
       const bins = new Float32Array(analyser.frequencyBinCount);
       const binHz = audioCtx.sampleRate / analyser.fftSize;
-      const targets = [
-        { name: "START", freq: FREQS.START, val: -1 },
-        { name: "D0", freq: FREQS.D0, val: 0 },
-        { name: "D1", freq: FREQS.D1, val: 1 },
-        { name: "D2", freq: FREQS.D2, val: 2 },
-        { name: "D3", freq: FREQS.D3, val: 3 },
-        { name: "END", freq: FREQS.END, val: -2 }
-      ];
 
-      function sampleTone() {
+      const candidates = [
+        { kind: "START", freq: START_FREQ, val: null },
+        { kind: "END", freq: END_FREQ, val: null }
+      ];
+      for (let n = 0; n < 16; n++) {
+        candidates.push({ kind: "NIBBLE", freq: nibbleToFreq(n), val: n });
+      }
+
+      function detectTone() {
         analyser.getFloatFrequencyData(bins);
-        let floorSum = 0;
-        let floorCount = 0;
-        const startBin = Math.max(1, Math.floor(17000 / binHz));
-        const endBin = Math.min(bins.length - 1, Math.ceil(19900 / binHz));
-        for (let i = startBin; i <= endBin; i++) {
-          floorSum += bins[i];
-          floorCount++;
+
+        // حساب متوسط الضوضاء في النطاق 800Hz - 3100Hz
+        const bMin = Math.max(1, Math.floor(800 / binHz));
+        const bMax = Math.min(bins.length - 1, Math.ceil(3100 / binHz));
+        let sum = 0;
+        let cnt = 0;
+        for (let i = bMin; i <= bMax; i++) {
+          sum += bins[i];
+          cnt++;
         }
-        const floor = floorSum / (floorCount || 1);
+        const noiseAvg = sum / (cnt || 1);
 
         let best = null;
         let bestDb = -Infinity;
 
-        for (const t of targets) {
-          const idx = Math.round(t.freq / binHz);
-          const db = Math.max(bins[idx - 1] ?? -150, bins[idx] ?? -150, bins[idx + 1] ?? -150);
-          if (db > bestDb) {
-            bestDb = db;
-            best = t;
+        for (const c of candidates) {
+          const idx = Math.round(c.freq / binHz);
+          const peak = Math.max(bins[idx - 1] ?? -150, bins[idx] ?? -150, bins[idx + 1] ?? -150);
+          if (peak > bestDb) {
+            bestDb = peak;
+            best = c;
           }
         }
 
-        if (best && bestDb > floor + 12 && bestDb > -90) {
-          freqMeter.textContent = `${best.freq} Hz`;
+        if (best && bestDb > noiseAvg + 13 && bestDb > -85) {
+          toneInfo.textContent = best.kind === "NIBBLE" ? `رمز ${best.val} (${best.freq}Hz)` : best.kind;
           return best;
         }
-        freqMeter.textContent = "-- Hz";
+        toneInfo.textContent = "--";
         return null;
       }
 
-      function decodePayload(symbols) {
-        const usable = symbols.length - (symbols.length % 4);
-        if (usable < 8) return null;
-        const bytes = [];
-        for (let i = 0; i < usable; i += 4) {
-          const byte =
-            (symbols[i] << 6) |
-            (symbols[i + 1] << 4) |
-            (symbols[i + 2] << 2) |
-            symbols[i + 3];
-          bytes.push(byte);
+      // فك بايتات UTF-8 وإلحاق كل حرف مكتمل فوراً
+      function createUtf8StreamPrinter(targetSpan) {
+        let pendingNibbles = [];
+        let utf8Buffer = [];
+
+        function flushReadyChars() {
+          while (utf8Buffer.length > 0) {
+            const b0 = utf8Buffer[0];
+            let needed = 1;
+            if ((b0 & 0b11100000) === 0b11000000) needed = 2;
+            else if ((b0 & 0b11110000) === 0b11100000) needed = 3;
+            else if ((b0 & 0b11111000) === 0b11110000) needed = 4;
+
+            if (utf8Buffer.length < needed) break;
+
+            const slice = new Uint8Array(utf8Buffer.splice(0, needed));
+            try {
+              const ch = new TextDecoder("utf-8", { fatal: false }).decode(slice);
+              targetSpan.textContent += ch;
+              chatBox.scrollTop = chatBox.scrollHeight;
+            } catch {}
+          }
         }
-        const len = bytes[0];
-        if (!len || len > bytes.length - 1) return null;
-        const slice = new Uint8Array(bytes.slice(1, 1 + len));
-        try {
-          return new TextDecoder("utf-8", { fatal: true }).decode(slice);
-        } catch {
-          return null;
-        }
+
+        return {
+          pushNibble(n) {
+            pendingNibbles.push(n);
+            if (pendingNibbles.length === 2) {
+              const byte = (pendingNibbles[0] << 4) | pendingNibbles[1];
+              pendingNibbles = [];
+              utf8Buffer.push(byte);
+              flushReadyChars();
+            }
+          }
+        };
       }
 
-      function pollIdle() {
+      function waitStart() {
         if (!isListening) return;
         if (!isTransmitting) {
-          const tone = sampleTone();
-          if (tone && tone.name === "START") {
-            statusText.textContent = "📥 جاري استقبال الرسالة...";
-            // الانتقال إلى منتصف أول رمز بيانات بعد نغمتي START
-            rxTimer = setTimeout(() => readSymbols([]), (STEP_SEC * 2 + SYMBOL_SEC * 0.5) * 1000);
+          const tone = detectTone();
+          if (tone && tone.kind === "START") {
+            const targetSpan = createMessageBubble("received");
+            const printer = createUtf8StreamPrinter(targetSpan);
+            statusText.textContent = "📥 يستقبل ويطبع الآن...";
+            // الانتقال إلى منتصف أول نغمة بيانات بعد نغمتي START
+            rxTimer = setTimeout(() => readNextNibble(printer), (STEP_SEC * 2 + TONE_SEC * 0.5) * 1000);
             return;
           }
         }
-        rxTimer = setTimeout(pollIdle, 35);
+        rxTimer = setTimeout(waitStart, 35);
       }
 
-      function readSymbols(collected) {
+      function readNextNibble(printer) {
         if (!isListening) return;
         if (isTransmitting) {
           statusText.textContent = "يستمع الآن...";
-          pollIdle();
+          waitStart();
           return;
         }
 
-        const tone = sampleTone();
-        if (tone && tone.name === "END") {
-          const text = decodePayload(collected);
-          if (text) {
-            addMessage(text, "received");
-            statusText.textContent = "تم استلام الرسالة بنجاح";
-          } else {
-            statusText.textContent = "تعذر فك النص بوضوح — أعد الإرسال";
-          }
+        const tone = detectTone();
+        if (tone && tone.kind === "END") {
+          statusText.textContent = "اكتملت الرسالة — يستمع للرد...";
           setTimeout(() => {
             if (isListening) statusText.textContent = "يستمع الآن...";
-            pollIdle();
-          }, 300);
+            waitStart();
+          }, 250);
           return;
         }
 
-        if (tone && tone.val >= 0) {
-          collected.push(tone.val);
+        if (tone && tone.kind === "NIBBLE") {
+          printer.pushNibble(tone.val);
         }
 
-        if (collected.length > 260) {
-          statusText.textContent = "يستمع الآن...";
-          pollIdle();
-          return;
-        }
-
-        rxTimer = setTimeout(() => readSymbols(collected), STEP_SEC * 1000);
+        rxTimer = setTimeout(() => readNextNibble(printer), STEP_SEC * 1000);
       }
 
-      pollIdle();
+      waitStart();
     }
   </script>
 </body>
