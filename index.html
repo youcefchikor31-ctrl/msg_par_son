@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ultrasonic Air Chat</title>
+  <title>التراسل الصوتي — نسخة معدّلة</title>
   <style>
     :root {
       --bg: #0b0d12;
-      --card: rgba(22, 26, 35, 0.85);
-      --border: rgba(255, 59, 78, 0.25);
+      --card: #161a23;
+      --border: rgba(255, 59, 78, 0.28);
       --accent: #ff2e44;
-      --accent-hover: #ff4d60;
+      --accent-hover: #e62439;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --success: #10b981;
@@ -21,7 +21,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at top, #1a1016 0%, var(--bg) 60%);
+      background: var(--bg);
       color: var(--text);
       display: flex;
       align-items: center;
@@ -33,11 +33,9 @@
       width: 100%;
       max-width: 440px;
       background: var(--card);
-      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      border-radius: 16px;
+      padding: 18px;
     }
 
     .header {
@@ -47,11 +45,7 @@
       margin-bottom: 14px;
     }
 
-    .header h1 {
-      font-size: 1.1rem;
-      margin: 0;
-      letter-spacing: 0.3px;
-    }
+    .header h1 { font-size: 1.05rem; margin: 0; }
 
     .badge {
       font-size: 0.75rem;
@@ -59,35 +53,30 @@
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.06);
       color: var(--muted);
-      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .badge.active {
       background: rgba(16, 185, 129, 0.15);
       color: var(--success);
-      border-color: rgba(16, 185, 129, 0.4);
     }
 
     .controls {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     button {
-      padding: 12px 14px;
-      border-radius: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.2s ease;
     }
-
-    button:hover { background: rgba(255, 255, 255, 0.09); }
 
     button.primary {
       background: var(--accent);
@@ -98,7 +87,7 @@
     button.primary:hover { background: var(--accent-hover); }
 
     button.listening {
-      background: rgba(16, 185, 129, 0.18);
+      background: rgba(16, 185, 129, 0.16);
       border-color: var(--success);
       color: var(--success);
     }
@@ -106,30 +95,27 @@
     .send-box {
       display: none;
       gap: 8px;
-      margin-bottom: 14px;
-      animation: fadeIn 0.2s ease;
+      margin-bottom: 12px;
     }
 
     .send-box.open { display: flex; }
 
     input[type="text"] {
       flex: 1;
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(0, 0, 0, 0.4);
+      background: rgba(0, 0, 0, 0.35);
       color: var(--text);
       font-size: 0.95rem;
       outline: none;
     }
 
-    input[type="text"]:focus { border-color: var(--accent); }
-
     .chat-box {
-      height: 250px;
+      height: 240px;
       overflow-y: auto;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
       padding: 12px;
       display: flex;
@@ -138,17 +124,17 @@
     }
 
     .msg {
-      max-width: 82%;
+      max-width: 84%;
       padding: 9px 12px;
-      border-radius: 12px;
+      border-radius: 10px;
       font-size: 0.92rem;
-      line-height: 1.4;
+      line-height: 1.45;
       word-break: break-word;
     }
 
     .msg.sent {
       align-self: flex-start;
-      background: rgba(255, 46, 68, 0.2);
+      background: rgba(255, 46, 68, 0.18);
       border: 1px solid rgba(255, 46, 68, 0.35);
     }
 
@@ -172,58 +158,54 @@
       display: flex;
       justify-content: space-between;
     }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="header">
-      <h1>📡 التراسل الصوتي الخفي</h1>
+      <h1>📡 التراسل الصوتي</h1>
       <span id="rxBadge" class="badge">الاستقبال متوقف</span>
     </div>
 
     <div class="controls">
-      <button id="toggleRxBtn">🎙️ تشغيل الاستقبال</button>
-      <button id="toggleTxBtn" class="primary">📤 إرسال رسالة</button>
+      <button id="toggleRxBtn">🎙️ استقبال</button>
+      <button id="toggleTxBtn" class="primary">📤 إرسال</button>
     </div>
 
     <div id="sendBox" class="send-box">
-      <input id="msgInput" type="text" placeholder="اكتب رسالتك هنا..." maxlength="80" />
+      <input id="msgInput" type="text" placeholder="اكتب بالعربية أو الإنجليزية..." maxlength="50" />
       <button id="sendNowBtn" class="primary">أرسل</button>
     </div>
 
     <div id="chatBox" class="chat-box"></div>
 
     <div class="status-line">
-      <span id="statusText">جاهز — النطاق: 17.5kHz - 19.5kHz</span>
+      <span id="statusText">اخفض مستوى الصوت قبل التجربة</span>
       <span id="freqMeter">-- Hz</span>
     </div>
   </div>
 
   <script>
-    // الترددات فوق السمعية (FSK 4-ary + Start/End)
     const FREQS = {
-      START: 17500,
-      D0: 18000, // 00
-      D1: 18350, // 01
-      D2: 18700, // 10
-      D3: 19050, // 11
-      END: 19500
+      START: 17600,
+      D0: 18050,
+      D1: 18400,
+      D2: 18750,
+      D3: 19100,
+      END: 19450
     };
 
-    const SYMBOL_DURATION = 0.085; // 85ms لكل رمز لضمان دقة الالتقاط عبر الميكروفون
-    const GUARD_GAP = 0.015;       // 15ms فاصل منع التداخل
+    const SYMBOL_SEC = 0.11;
+    const GAP_SEC = 0.025;
+    const STEP_SEC = SYMBOL_SEC + GAP_SEC;
+    const PEAK_GAIN = 0.22; // مستوى صوت أخف لتقليل الإجهاد
 
     let audioCtx = null;
     let analyser = null;
     let micStream = null;
     let isListening = false;
     let isTransmitting = false;
-    let rxLoopId = null;
+    let rxTimer = null;
 
     const toggleRxBtn = document.getElementById("toggleRxBtn");
     const toggleTxBtn = document.getElementById("toggleTxBtn");
@@ -247,8 +229,7 @@
     function addMessage(text, type) {
       const div = document.createElement("div");
       div.className = `msg ${type}`;
-      const label = type === "sent" ? "أنت (تم البث صوتياً)" : "مستلم عبر الهواء";
-      div.innerHTML = `<small>${label}</small>${escapeHtml(text)}`;
+      div.innerHTML = `<small>${type === "sent" ? "مرسل" : "مستقبل"}</small>${escapeHtml(text)}`;
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
@@ -259,61 +240,50 @@
       }[m]));
     }
 
-    // إظهار/إخفاء حقل الإرسال
     toggleTxBtn.addEventListener("click", () => {
       sendBox.classList.toggle("open");
-      if (sendBox.classList.contains("open")) {
-        msgInput.focus();
-      }
+      if (sendBox.classList.contains("open")) msgInput.focus();
     });
 
-    // تحويل النص إلى تسلسل ترددات
     function encodeTextToFreqs(text) {
-      const encoder = new TextEncoder();
-      const bytes = encoder.encode(text);
-      const seq = [FREQS.START, FREQS.START];
+      const bytes = new TextEncoder().encode(text);
       const map = [FREQS.D0, FREQS.D1, FREQS.D2, FREQS.D3];
-
-      // إضافة طول البيانات كأول بايت للتحقق
       const payload = new Uint8Array(bytes.length + 1);
       payload[0] = bytes.length;
       payload.set(bytes, 1);
 
+      const seq = [FREQS.START, FREQS.START];
       for (const byte of payload) {
         seq.push(map[(byte >> 6) & 3]);
         seq.push(map[(byte >> 4) & 3]);
         seq.push(map[(byte >> 2) & 3]);
         seq.push(map[byte & 3]);
       }
-
       seq.push(FREQS.END, FREQS.END);
       return seq;
     }
 
-    // بث الترددات عبر السماعة
     async function transmitMessage(text) {
-      if (!text.trim() || isTransmitting) return;
+      const clean = text.trim();
+      if (!clean || isTransmitting) return;
       ensureAudioCtx();
-      isTransmitting = true; // كتم الاستقبال الذاتي مؤقتاً أثناء البث
+      isTransmitting = true;
 
-      const freqs = encodeTextToFreqs(text.trim());
-      statusText.textContent = "جاري البث فوق السمعي...";
+      const freqs = encodeTextToFreqs(clean);
+      statusText.textContent = "جاري الإرسال...";
 
-      const now = audioCtx.currentTime + 0.05;
-      const step = SYMBOL_DURATION + GUARD_GAP;
-
-      freqs.forEach((freq, idx) => {
+      const startAt = audioCtx.currentTime + 0.08;
+      freqs.forEach((freq, i) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + idx * step);
+        osc.frequency.setValueAtTime(freq, startAt + i * STEP_SEC);
 
-        // تنعيم بداية ونهاية النغمة لمنع صوت "طقطقة" مسموعة في السماعة
-        const t0 = now + idx * step;
-        const t1 = t0 + SYMBOL_DURATION;
+        const t0 = startAt + i * STEP_SEC;
+        const t1 = t0 + SYMBOL_SEC;
         gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.exponentialRampToValueAtTime(0.85, t0 + 0.012);
-        gain.gain.setValueAtTime(0.85, t1 - 0.012);
+        gain.gain.exponentialRampToValueAtTime(PEAK_GAIN, t0 + 0.02);
+        gain.gain.setValueAtTime(PEAK_GAIN, t1 - 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, t1);
 
         osc.connect(gain);
@@ -322,15 +292,13 @@
         osc.stop(t1 + 0.005);
       });
 
-      const totalMs = (freqs.length * step + 0.15) * 1000;
-      addMessage(text.trim(), "sent");
+      addMessage(clean, "sent");
       msgInput.value = "";
 
+      const totalMs = (freqs.length * STEP_SEC + 0.2) * 1000;
       setTimeout(() => {
         isTransmitting = false;
-        statusText.textContent = isListening
-          ? "وضع الاستماع نشط — بانتظار رسالة..."
-          : "تم الإرسال بنجاح";
+        statusText.textContent = isListening ? "يستمع الآن..." : "تم الإرسال";
       }, totalMs);
     }
 
@@ -339,7 +307,6 @@
       if (e.key === "Enter") transmitMessage(msgInput.value);
     });
 
-    // تفعيل/إيقاف الاستقبال عبر الميكروفون
     toggleRxBtn.addEventListener("click", async () => {
       if (isListening) {
         stopListening();
@@ -348,7 +315,6 @@
 
       try {
         ensureAudioCtx();
-        // تعطيل معالجات الصوت التلقائية لأنها قد تحذف الترددات العالية كأنها ضوضاء
         micStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: false,
@@ -357,51 +323,43 @@
           }
         });
 
-        const source = audioCtx.createMediaStreamSource(micStream);
+        const src = audioCtx.createMediaStreamSource(micStream);
         analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 4096;
-        analyser.smoothingTimeConstant = 0.2;
-        source.connect(analyser);
+        analyser.fftSize = 8192;
+        analyser.smoothingTimeConstant = 0.0;
+        src.connect(analyser);
 
         isListening = true;
-        toggleRxBtn.textContent = "⏹️ إيقاف الاستقبال";
+        toggleRxBtn.textContent = "⏹️ إيقاف";
         toggleRxBtn.classList.add("listening");
-        rxBadge.textContent = "يستمع الآن";
+        rxBadge.textContent = "يستمع";
         rxBadge.classList.add("active");
-        statusText.textContent = "وضع الاستماع نشط — بانتظار رسالة...";
+        statusText.textContent = "يستمع الآن...";
 
-        startDecodingLoop();
-      } catch (err) {
-        statusText.textContent = "تعذر الوصول للميكروفون (تأكد من HTTPS أو الصلاحيات)";
+        runReceiver();
+      } catch {
+        statusText.textContent = "تعذر فتح الميكروفون (تأكد من HTTPS أو الصلاحيات)";
       }
     });
 
     function stopListening() {
       isListening = false;
-      if (rxLoopId) cancelAnimationFrame(rxLoopId);
+      if (rxTimer) clearTimeout(rxTimer);
       if (micStream) {
         micStream.getTracks().forEach(t => t.stop());
         micStream = null;
       }
-      toggleRxBtn.textContent = "🎙️ تشغيل الاستقبال";
+      toggleRxBtn.textContent = "🎙️ استقبال";
       toggleRxBtn.classList.remove("listening");
-      rxBadge.textContent = "الاستقبال متوقف";
+      rxBadge.textContent = "متوقف";
       rxBadge.classList.remove("active");
       statusText.textContent = "تم إيقاف الاستقبال";
       freqMeter.textContent = "-- Hz";
     }
 
-    // حلقة تحليل الترددات وفك التشفير
-    function startDecodingLoop() {
-      const bufferLength = analyser.frequencyBinCount;
-      const dataArray = new Float32Array(bufferLength);
-      const sampleRate = audioCtx.sampleRate;
-      const binWidth = sampleRate / analyser.fftSize;
-
-      let state = "IDLE"; // IDLE | RECEIVING
-      let capturedSymbols = [];
-      let lastSymbolTime = 0;
-
+    function runReceiver() {
+      const bins = new Float32Array(analyser.frequencyBinCount);
+      const binHz = audioCtx.sampleRate / analyser.fftSize;
       const targets = [
         { name: "START", freq: FREQS.START, val: -1 },
         { name: "D0", freq: FREQS.D0, val: 0 },
@@ -411,108 +369,112 @@
         { name: "END", freq: FREQS.END, val: -2 }
       ];
 
-      function detectDominantUltrasonic() {
-        analyser.getFloatFrequencyData(dataArray);
-
-        // حساب متوسط الضوضاء في النطاق 16kHz - 20kHz
-        const minBin = Math.floor(16500 / binWidth);
-        const maxBin = Math.min(bufferLength - 1, Math.ceil(20200 / binWidth));
-        let noiseSum = 0;
-        let count = 0;
-        for (let i = minBin; i <= maxBin; i++) {
-          noiseSum += dataArray[i];
-          count++;
+      function sampleTone() {
+        analyser.getFloatFrequencyData(bins);
+        let floorSum = 0;
+        let floorCount = 0;
+        const startBin = Math.max(1, Math.floor(17000 / binHz));
+        const endBin = Math.min(bins.length - 1, Math.ceil(19900 / binHz));
+        for (let i = startBin; i <= endBin; i++) {
+          floorSum += bins[i];
+          floorCount++;
         }
-        const noiseFloor = noiseSum / (count || 1);
+        const floor = floorSum / (floorCount || 1);
 
-        let bestTarget = null;
-        let bestPower = -Infinity;
+        let best = null;
+        let bestDb = -Infinity;
 
         for (const t of targets) {
-          const centerBin = Math.round(t.freq / binWidth);
-          // فحص أقصى طاقة حول التردد المستهدف (+/- 1 bin)
-          const peak = Math.max(
-            dataArray[centerBin - 1] || -150,
-            dataArray[centerBin] || -150,
-            dataArray[centerBin + 1] || -150
-          );
-          if (peak > bestPower) {
-            bestPower = peak;
-            bestTarget = t;
+          const idx = Math.round(t.freq / binHz);
+          const db = Math.max(bins[idx - 1] ?? -150, bins[idx] ?? -150, bins[idx + 1] ?? -150);
+          if (db > bestDb) {
+            bestDb = db;
+            best = t;
           }
         }
 
-        // يجب أن تتجاوز الإشارة مستوى الضوضاء بمقدار واضح
-        if (bestTarget && bestPower > noiseFloor + 14 && bestPower > -85) {
-          return bestTarget;
+        if (best && bestDb > floor + 12 && bestDb > -90) {
+          freqMeter.textContent = `${best.freq} Hz`;
+          return best;
         }
+        freqMeter.textContent = "-- Hz";
         return null;
       }
 
-      function decodeSymbols(symbols) {
-        if (symbols.length < 4) return null;
+      function decodePayload(symbols) {
+        const usable = symbols.length - (symbols.length % 4);
+        if (usable < 8) return null;
         const bytes = [];
-        for (let i = 0; i + 3 < symbols.length; i += 4) {
-          const b = (symbols[i] << 6) | (symbols[i + 1] << 4) | (symbols[i + 2] << 2) | symbols[i + 3];
-          bytes.push(b);
+        for (let i = 0; i < usable; i += 4) {
+          const byte =
+            (symbols[i] << 6) |
+            (symbols[i + 1] << 4) |
+            (symbols[i + 2] << 2) |
+            symbols[i + 3];
+          bytes.push(byte);
         }
-        const expectedLen = bytes[0];
-        const msgBytes = new Uint8Array(bytes.slice(1, 1 + expectedLen));
-        if (msgBytes.length === 0) return null;
+        const len = bytes[0];
+        if (!len || len > bytes.length - 1) return null;
+        const slice = new Uint8Array(bytes.slice(1, 1 + len));
         try {
-          return new TextDecoder("utf-8", { fatal: false }).decode(msgBytes);
+          return new TextDecoder("utf-8", { fatal: true }).decode(slice);
         } catch {
           return null;
         }
       }
 
-      function tick() {
+      function pollIdle() {
         if (!isListening) return;
-
         if (!isTransmitting) {
-          const detected = detectDominantUltrasonic();
-          const now = performance.now();
-          const stepMs = (SYMBOL_DURATION + GUARD_GAP) * 1000;
-
-          if (detected) {
-            freqMeter.textContent = `${detected.freq} Hz`;
-
-            if (state === "IDLE" && detected.name === "START") {
-              state = "RECEIVING";
-              capturedSymbols = [];
-              lastSymbolTime = now + stepMs * 1.4; // تجاوز نغمتي START
-              statusText.textContent = "📥 جاري التقاط إشارة صوتية...";
-            } else if (state === "RECEIVING" && now - lastSymbolTime >= stepMs * 0.85) {
-              lastSymbolTime = now;
-              if (detected.name === "END") {
-                const decoded = decodeSymbols(capturedSymbols);
-                if (decoded) {
-                  addMessage(decoded, "received");
-                  statusText.textContent = "تم استلام الرسالة بنجاح";
-                } else {
-                  statusText.textContent = "إشارة غير مكتملة — أعد المحاولة";
-                }
-                state = "IDLE";
-                capturedSymbols = [];
-              } else if (detected.val >= 0) {
-                capturedSymbols.push(detected.val);
-              }
-            }
-          } else {
-            freqMeter.textContent = "-- Hz";
-            // إعادة التهيئة إذا انقطعت الإشارة لأكثر من 1.5 ثانية
-            if (state === "RECEIVING" && now - lastSymbolTime > 1500) {
-              state = "IDLE";
-              capturedSymbols = [];
-              statusText.textContent = "وضع الاستماع نشط — بانتظار رسالة...";
-            }
+          const tone = sampleTone();
+          if (tone && tone.name === "START") {
+            statusText.textContent = "📥 جاري استقبال الرسالة...";
+            // الانتقال إلى منتصف أول رمز بيانات بعد نغمتي START
+            rxTimer = setTimeout(() => readSymbols([]), (STEP_SEC * 2 + SYMBOL_SEC * 0.5) * 1000);
+            return;
           }
         }
-
-        rxLoopId = requestAnimationFrame(tick);
+        rxTimer = setTimeout(pollIdle, 35);
       }
 
-      tick();
+      function readSymbols(collected) {
+        if (!isListening) return;
+        if (isTransmitting) {
+          statusText.textContent = "يستمع الآن...";
+          pollIdle();
+          return;
+        }
+
+        const tone = sampleTone();
+        if (tone && tone.name === "END") {
+          const text = decodePayload(collected);
+          if (text) {
+            addMessage(text, "received");
+            statusText.textContent = "تم استلام الرسالة بنجاح";
+          } else {
+            statusText.textContent = "تعذر فك النص بوضوح — أعد الإرسال";
+          }
+          setTimeout(() => {
+            if (isListening) statusText.textContent = "يستمع الآن...";
+            pollIdle();
+          }, 300);
+          return;
+        }
+
+        if (tone && tone.val >= 0) {
+          collected.push(tone.val);
+        }
+
+        if (collected.length > 260) {
+          statusText.textContent = "يستمع الآن...";
+          pollIdle();
+          return;
+        }
+
+        rxTimer = setTimeout(() => readSymbols(collected), STEP_SEC * 1000);
+      }
+
+      pollIdle();
     }
   </script>
 </body>
